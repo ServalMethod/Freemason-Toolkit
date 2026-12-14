@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Freemasons’ Toolkit</title>
+<meta name="claude:search" content="An interactive Freemasons’ toolkit with three tabs: generate and solve planetary magic squares, encode pigpen cipher text, and a compass-and-straightedge geometry canvas with squaring-the-circle approximations. Styled in lodge blue and gold with a checkered pavement motif.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f3ead6;--panel:#fbf5e6;--ink:#1c2a4a;--gold:#9a7418;--line:#c9b27a;--accent:#1f3a7a;--cv:#fffaf0;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1630;--panel:#16224a;--ink:#efe6cc;--gold:#d4af37;--line:#3a4a80;--accent:#d4af37;--cv:#0f1a3c;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d1630;--panel:#16224a;--ink:#efe6cc;--gold:#d4af37;--line:#3a4a80;--accent:#d4af37;--cv:#0f1a3c;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Georgia,'Palatino Linotype',serif}
+header{text-align:center;padding:18px 12px 8px}h1{margin:0;font-size:1.6rem;color:var(--gold);letter-spacing:.06em}
+.pave{height:14px;background:repeating-conic-gradient(var(--ink) 0 25%,var(--bg) 0 50%) 0 0/28px 28px;opacity:.85}
+nav{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:10px}
+button,select,input,textarea{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 10px}
+button{cursor:pointer}button:hover,button.on{border-color:var(--gold);color:var(--gold)}
+main{max-width:980px;margin:0 auto;padding:8px 14px 30px}
+section{display:none;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}section.on{display:block}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.note{font-size:.9rem;opacity:.85}
+#grid{position:relative;display:inline-grid;margin:6px 0;border:2px solid var(--gold)}
+#grid div,#grid input{width:46px;height:46px;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;border-radius:0;text-align:center;padding:0}
+#grid svg{position:absolute;inset:0;pointer-events:none}
+.wrap{overflow-x:auto}
+#out{display:flex;flex-wrap:wrap;gap:4px;min-height:60px;padding:8px;border:1px dashed var(--line);margin-top:10px}
+.g{display:inline-flex;flex-direction:column;align-items:center;font-size:.7rem}.g svg{width:34px;height:34px;stroke:var(--ink);fill:none;stroke-width:1.6;stroke-linecap:round}
+#pal{display:flex;flex-wrap:wrap;gap:4px;margin-top:10px}#pal button{padding:2px;border-radius:4px}
+canvas{width:100%;height:460px;background:var(--cv);border:2px solid var(--gold);border-radius:6px;touch-action:none;display:block}#steps{margin:8px 0;padding-left:22px;font-size:.95rem}#steps li{opacity:.6}#steps li.cur{opacity:1;color:var(--gold);font-weight:bold}
+</style></head><body>
+<header><h1>FREEMASONS’ TOOLKIT</h1><div class="note">Magic squares · Pigpen cipher · Compass &amp; square</div></header>
+<div class="pave"></div>
+<nav><button class="on" data-t="m">Magic Squares</button><button data-t="p">Pigpen Cipher</button><button data-t="g">Geometry Canvas</button><button data-t="c">Ciphers</button></nav>
+<main>
+<section id="m" class="on">
+<div class="row"><label>Order <select id="ord"></select></label><button id="gen">Generate</button><label><input type="checkbox" id="tr"> Trace path</label><button id="pz">Puzzle mode</button><button id="chk">Check</button></div>
+<div id="info" class="note"></div><div class="wrap"><div id="grid"></div></div><div id="res" class="note"></div>
+</section>
+<section id="p">
+<div class="row note">Type to encode. Click a symbol to add its letter (decode by sight).</div>
+<textarea id="pt" rows="3" style="width:100%" placeholder="Type a message…"></textarea>
+<div id="out"></div><div id="pal"></div>
+</section>
+<section id="c"><div class="row"><select id="cs"><option value="c">Caesar</option><option value="a">Atbash</option><option value="v">Vigenère</option></select><label>Shift / key <input id="ck" value="3" size="10"></label><select id="cd"><option value="1">Encode</option><option value="-1">Decode</option></select></div><textarea id="ci" rows="3" style="width:100%" placeholder="Message…"></textarea><div id="co" style="margin:10px 0;padding:8px;border:1px dashed var(--line);min-height:44px;white-space:pre-wrap;font-size:1.1rem"></div><div class="row"><button id="bf">Try all 25 Caesar shifts</button></div><pre id="bo" class="note"></pre><p class="note">Caesar shifts each letter by a fixed amount. Atbash mirrors the alphabet (A↔Z). Vigenère shifts by a repeating keyword. Use “Try all” to break a Caesar message.</p></section>
+<section id="g">
+<div class="row"><button data-k="L" class="on">Straightedge</button><button data-k="C">Compass</button><button data-k="S">Mason’s Square</button><button id="un">Undo</button><button id="clr">Clear</button>
+<button id="kk">Kochański π≈3.141533</button><button id="rm">Ramanujan π≈3.14159265</button><button id="rv">Reset view</button><button id="xs">Export SVG</button><button id="xp">Export PNG</button><button id="xf">Export PDF</button></div><div class="note">Mouse wheel zooms · Shift+drag pans · Exports save from the Windows app.</div>
+<div class="note" id="hint">Straightedge: click two points. Points snap to existing points and to intersections of your lines and circles.</div>
+<div class="row"><label>Guided <select id="gd"><option value="">Free sandbox</option><option value="kk">Squaring the circle (Kochański)</option><option value="hx">Hexagon in a circle</option><option value="pg">Pentagon in a circle</option><option value="vp">Vesica piscis</option><option value="pr">47th Proposition (3-4-5)</option></select></label><button id="pv">◀ Back</button><button id="nx">Next ▶</button></div><ol id="steps"></ol><canvas id="cv"></canvas><div id="ro" class="note" style="margin-top:8px"></div>
+<p class="note">Squaring the circle exactly with compass and straightedge is impossible (π is transcendental; Lindemann, 1882). Draw a circle and a square, and the readout shows how close you got.</p>
+</section>
+</main>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+$$('nav button').forEach(b=>b.onclick=()=>{$$('nav button,section').forEach(e=>e.classList.remove('on'));b.classList.add('on');$('#'+b.dataset.t).classList.add('on');if(b.dataset.t=='g')size()});
+/* ---- Magic squares ---- */
+const PL={3:'Saturn',4:'Jupiter',5:'Mars',6:'Sun',7:'Venus',8:'Mercury',9:'Moon'};
+for(let n=3;n<=9;n++)$('#ord').add(new Option(n+'×'+n+' · '+PL[n],n));
+const mk=(n,f)=>Array.from({length:n},(_,i)=>Array.from({length:n},(_,j)=>f(i,j)));
+function odd(n){const g=mk(n,()=>0);let i=0,j=(n-1)/2;for(let v=1;v<=n*n;v++){g[i][j]=v;let a=(i+n-1)%n,b=(j+1)%n;if(g[a][b]){a=(i+1)%n;b=j}i=a;j=b}return g}
+function dbl(n){return mk(n,(i,j)=>{const v=i*n+j+1,a=i%4,b=j%4;return a==b||a+b==3?n*n+1-v:v})}
+function sgl(n){const m=n/2,k=(m-1)/2,A=odd(m),s=m*m,g=mk(n,()=>0);
+for(let i=0;i<m;i++)for(let j=0;j<m;j++){g[i][j]=A[i][j];g[i][j+m]=A[i][j]+2*s;g[i+m][j]=A[i][j]+3*s;g[i+m][j+m]=A[i][j]+s}
+const sw=(i,j)=>{[g[i][j],g[i+m][j]]=[g[i+m][j],g[i][j]]};
+for(let i=0;i<m;i++){for(let j=0;j<k;j++)sw(i,i==k?j+1:j);for(let j=n-k+1;j<n;j++)sw(i,j)}return g}
+const make=n=>n%2?odd(n):n%4==0?dbl(n):sgl(n);
+let G,hid=new Set(),puz=false,N;
+function render(){N=+$('#ord').value;const K=N*(N*N+1)/2;
+$('#info').textContent=PL[N]+' — '+N+'×'+N+'. Magic constant: '+K+'.';
+const gr=$('#grid');gr.innerHTML='';gr.style.gridTemplateColumns=`repeat(${N},46px)`;
+G.forEach((r,i)=>r.forEach((v,j)=>{let c;if(puz&&hid.has(i+','+j)){c=document.createElement('input');c.dataset.i=i;c.dataset.j=j;c.inputMode='numeric'}else{c=document.createElement('div');c.textContent=v}gr.append(c)}));
+if($('#tr').checked){const pos={};G.forEach((r,i)=>r.forEach((v,j)=>pos[v]=[j*46+23,i*46+23]));
+const pts=Object.keys(pos).map(Number).sort((a,b)=>a-b).map(k=>pos[k].join(',')).join(' ');
+gr.insertAdjacentHTML('beforeend',`<svg width="${N*46}" height="${N*46}"><polyline points="${pts}" fill="none" stroke="var(--gold)" stroke-width="2.5" opacity=".9"/></svg>`)}}
+function gen(){puz=false;G=make(+$('#ord').value);$('#res').textContent='';render()}
+$('#gen').onclick=gen;$('#ord').onchange=gen;$('#tr').onchange=render;
+$('#pz').onclick=()=>{G=make(+$('#ord').value);puz=true;hid=new Set();const n=G.length;while(hid.size<Math.round(n*n*.35))hid.add(Math.floor(Math.random()*n)+','+Math.floor(Math.random()*n));$('#res').textContent='Fill the empty cells so every row, column and diagonal sums to the constant.';render()};
+$('#chk').onclick=()=>{const g=G.map(r=>[...r]);let ok=true;$$('#grid input').forEach(e=>{const v=+e.value;if(v!=G[e.dataset.i][e.dataset.j])ok=false;e.style.background=v==G[e.dataset.i][e.dataset.j]?'rgba(60,160,80,.35)':'rgba(190,60,60,.35)'});
+const K=N*(N*N+1)/2,s=a=>a.reduce((x,y)=>x+y,0);const sums=[...G.map(s),...G[0].map((_,j)=>s(G.map(r=>r[j]))),s(G.map((r,i)=>r[i])),s(G.map((r,i)=>r[N-1-i]))];
+$('#res').textContent=puz?(ok?'Correct. The square is complete.':'Some cells are not right yet (red).'):(sums.every(x=>x==K)?'Verified: all '+sums.length+' sums equal '+K+'.':'Not magic.')};
+/* ---- Pigpen ---- */
+function glyph(ch){const i=ch.charCodeAt(0)-65;let d='',dot=false;
+if(i<18){const k=i%9,r=Math.floor(k/3),c=k%3;dot=i>=9;const x0=4,x1=20;
+if(c>0)d+=`M${x0} ${x0}V${x1}`;if(c<2)d+=`M${x1} ${x0}V${x1}`;if(r>0)d+=`M${x0} ${x0}H${x1}`;if(r<2)d+=`M${x0} ${x1}H${x1}`}
+else{const k=(i-18)%4;dot=i>=22;d=[ 'M3 3L12 12L21 3','M21 3L12 12L21 21','M3 3L12 12L3 21','M3 21L12 12L21 21'][k]}
+return`<svg viewBox="0 0 24 24"><path d="${d}"/>${dot?'<circle cx="12" cy="12" r="1.8" fill="var(--ink)" stroke="none"/>':''}</svg>`}
+const AZ=[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
+$('#pal').innerHTML=AZ.map(c=>`<button data-c="${c}" title="${c}">${glyph(c)}</button>`).join('');
+$$('#pal button').forEach(b=>b.onclick=()=>{$('#pt').value+=b.dataset.c;enc()});
+function enc(){$('#out').innerHTML=[...$('#pt').value.toUpperCase()].map(c=>/[A-Z]/.test(c)?`<span class="g">${glyph(c)}<span>${c}</span></span>`:c==' '?'<span style="width:18px"></span>':'').join('')}
+$('#pt').oninput=enc;
+/* ---- Geometry canvas ---- */
+const cv=$('#cv'),cx=cv.getContext('2d'),U=100;let O=[],P=[],tool='L',pend=null,hov=null,rd='',V={k:1,x:0,y:0},pan=null,EXP=0;
+const hints={L:'Straightedge: click two points to draw a line.',C:'Compass: click the centre, then a point on the circumference.',S:'Mason’s Square: click two points to build a square on that side.'};
+$$('[data-k]').forEach(b=>b.onclick=()=>{$$('[data-k]').forEach(x=>x.classList.remove('on'));b.classList.add('on');tool=b.dataset.k;pend=null;$('#hint').textContent=hints[tool];draw()});
+function size(){cv.width=cv.clientWidth;cv.height=cv.clientHeight;draw()}addEventListener('resize',size);
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+function ints(){const r=[],L=O.filter(o=>o.t=='L'),C=O.filter(o=>o.t=='C'),cr=(a,b)=>a.x*b.y-a.y*b.x;
+L.forEach((l,i)=>{const d={x:l.b.x-l.a.x,y:l.b.y-l.a.y};
+L.slice(i+1).forEach(m=>{const e={x:m.b.x-m.a.x,y:m.b.y-m.a.y},den=cr(d,e);if(Math.abs(den)<1e-9)return;const t=cr({x:m.a.x-l.a.x,y:m.a.y-l.a.y},e)/den;r.push({x:l.a.x+t*d.x,y:l.a.y+t*d.y})});
+C.forEach(c=>{const f={x:l.a.x-c.c.x,y:l.a.y-c.c.y},A=d.x*d.x+d.y*d.y,B=2*(f.x*d.x+f.y*d.y),D=B*B-4*A*(f.x*f.x+f.y*f.y-c.r*c.r);if(D<0)return;[-1,1].forEach(s=>{const t=(-B+s*Math.sqrt(D))/(2*A);r.push({x:l.a.x+t*d.x,y:l.a.y+t*d.y})})})});
+C.forEach((a,i)=>C.slice(i+1).forEach(b=>{const d=dist(a.c,b.c);if(!d||d>a.r+b.r||d<Math.abs(a.r-b.r))return;const x=(a.r*a.r-b.r*b.r+d*d)/(2*d),h=Math.sqrt(Math.max(0,a.r*a.r-x*x)),ux=(b.c.x-a.c.x)/d,uy=(b.c.y-a.c.y)/d,px=a.c.x+x*ux,py=a.c.y+x*uy;r.push({x:px-h*uy,y:py+h*ux},{x:px+h*uy,y:py-h*ux})}));return r}
+function snap(e){const R=cv.getBoundingClientRect(),m={x:((e.clientX-R.left)*cv.width/R.width-V.x)/V.k,y:((e.clientY-R.top)*cv.height/R.height-V.y)/V.k};let best=null,bd=12/V.k;[...P,...ints()].forEach(p=>{const d=dist(p,m);if(d<bd){bd=d;best=p}});return best?{...best,s:1}:m}
+const addP=p=>{if(!P.some(q=>dist(p,q)<1e-6))P.push({x:p.x,y:p.y})};
+cv.onmousemove=e=>{if(pan){const R=cv.getBoundingClientRect();V.x=pan.vx+(e.clientX-pan.x)*cv.width/R.width;V.y=pan.vy+(e.clientY-pan.y)*cv.height/R.height}else hov=snap(e);draw()};
+cv.onmousedown=e=>{if(e.shiftKey||e.button==1){pan={x:e.clientX,y:e.clientY,vx:V.x,vy:V.y};e.preventDefault()}};addEventListener('mouseup',()=>pan=null);
+cv.onwheel=e=>{e.preventDefault();const R=cv.getBoundingClientRect(),mx=(e.clientX-R.left)*cv.width/R.width,my=(e.clientY-R.top)*cv.height/R.height,k=Math.min(8,Math.max(.2,V.k*(e.deltaY<0?1.15:1/1.15)));V.x=mx-(mx-V.x)*k/V.k;V.y=my-(my-V.y)*k/V.k;V.k=k;draw()};
+cv.onclick=e=>{if(e.shiftKey)return;const p=snap(e);if(!pend){pend=p;draw();return}const a=pend,b=p;pend=null;if(dist(a,b)<1)return;addP(a);addP(b);
+if(tool=='L')O.push({t:'L',a,b});if(tool=='C')O.push({t:'C',c:a,r:dist(a,b)});
+if(tool=='S'){const n={x:-(b.y-a.y),y:b.x-a.x},c=b,d={x:b.x+n.x,y:b.y+n.y},f={x:a.x+n.x,y:a.y+n.y};[d,f].forEach(addP);O.push({t:'S',pts:[a,c,d,f],s:dist(a,b)})}
+report();draw()};
+$('#un').onclick=()=>{O.pop();report();draw()};$('#clr').onclick=()=>{O=[];P=[];pend=null;rd='';report();draw()};
+function report(){const c=[...O].reverse().find(o=>o.t=='C'&&!o.aux),s=[...O].reverse().find(o=>o.t=='S');if(!c||!s){$('#ro').textContent=rd||'Draw a circle and a square to compare their areas.';return}
+const ac=Math.PI*c.r*c.r/U/U,as=s.s*s.s/U/U,df=as-ac;$('#ro').textContent=`Circle area ${ac.toFixed(6)} · Square area ${as.toFixed(6)} · Difference ${df.toExponential(3)} (${(100*df/ac).toFixed(5)}%)`}
+function preset(pi,name){O=[];P=[];pend=null;const W=cv.width,H=cv.height,c={x:W*.3,y:H/2},s=U*Math.sqrt(pi);O.push({t:'C',c,r:U});
+const a={x:W*.55,y:H/2+s/2},b={x:a.x+s,y:a.y},d={x:b.x,y:a.y-s},f={x:a.x,y:d.y};O.push({t:'S',pts:[a,b,d,f],s});[c,a,b,d,f].forEach(addP);rd=name+': square side = r·√π′ with π′ = '+pi;report();draw()}
+$('#kk').onclick=()=>preset(3.141533,'Kochański');$('#rm').onclick=()=>preset(Math.pow(81+361/22,.25),'Ramanujan');
+function draw(){const W=cv.width,H=cv.height,css=getComputedStyle(document.documentElement),ink=css.getPropertyValue('--ink'),gold=css.getPropertyValue('--gold');cx.setTransform(1,0,0,1,0,0);cx.clearRect(0,0,W,H);if(EXP){cx.fillStyle='#fffaf0';cx.fillRect(0,0,W,H)}cx.setTransform(V.k,0,0,V.k,V.x,V.y);cx.lineWidth=1.6/V.k;cx.strokeStyle=ink;
+O.forEach(o=>{cx.beginPath();cx.setLineDash(o.aux?[5,4]:[]);cx.globalAlpha=o.aux?.6:1;if(o.t=='G'){cx.moveTo(o.a.x,o.a.y);cx.lineTo(o.b.x,o.b.y)}if(o.t=='L'){const dx=o.b.x-o.a.x,dy=o.b.y-o.a.y,k=20000/Math.hypot(dx,dy);cx.moveTo(o.a.x-dx*k,o.a.y-dy*k);cx.lineTo(o.a.x+dx*k,o.a.y+dy*k)}
+if(o.t=='C')cx.arc(o.c.x,o.c.y,o.r,0,7);if(o.t=='S'){o.pts.forEach((p,i)=>i?cx.lineTo(p.x,p.y):cx.moveTo(p.x,p.y));cx.closePath()}cx.stroke();cx.setLineDash([]);cx.globalAlpha=1;if(o.lab){cx.fillStyle='rgba(212,175,55,.18)';cx.fill();const m=o.pts.reduce((a,p)=>({x:a.x+p.x/4,y:a.y+p.y/4}),{x:0,y:0});cx.fillStyle=gold;cx.font='bold 20px Georgia';cx.textAlign='center';cx.fillText(o.lab,m.x,m.y+7)}});
+cx.fillStyle=gold;P.forEach(p=>{cx.beginPath();cx.arc(p.x,p.y,3.5,0,7);cx.fill()});LB.forEach(l=>{if(P.some(q=>dist(q,l.p)<1e-6)){cx.fillStyle=ink;cx.font='15px Georgia';cx.textAlign='left';cx.fillText(l.n,l.p.x+8,l.p.y-8)}});
+if(pend){cx.strokeStyle=gold;cx.beginPath();cx.arc(pend.x,pend.y,7,0,7);cx.stroke()}
+if(hov){cx.strokeStyle=gold;cx.beginPath();cx.arc(hov.x,hov.y,hov.s?8:4,0,7);cx.stroke();
+if(pend&&tool=='C'){cx.setLineDash([4,4]);cx.beginPath();cx.arc(pend.x,pend.y,dist(pend,hov),0,7);cx.stroke();cx.setLineDash([])}
+if(pend&&tool!='C'){cx.setLineDash([4,4]);cx.beginPath();cx.moveTo(pend.x,pend.y);cx.lineTo(hov.x,hov.y);cx.stroke();cx.setLineDash([])}}}
+/* ---- Guided constructions ---- */
+const LB=[],nm=(p,n)=>LB.push({p,n}),pt=(x,y)=>({x,y}),ad=(a,b)=>pt(a.x+b.x,a.y+b.y),mid=(a,b)=>pt((a.x+b.x)/2,(a.y+b.y)/2);
+const seg=(a,b,aux)=>{O.push({t:'G',a,b,aux});addP(a);addP(b)},cir=(c,r,aux)=>{O.push({t:'C',c,r,aux});addP(c)};
+const sq=(a,b,lab)=>{const n=pt(-(b.y-a.y),b.x-a.x),d=ad(b,n),f=ad(a,n);O.push({t:'S',pts:[a,b,d,f],s:dist(a,b),lab});[a,b,d,f].forEach(addP)};
+const GD={
+kk:()=>{const R=U,o=pt(150,150),A=pt(o.x-R,o.y),B=pt(o.x+R,o.y),C=pt(B.x,o.y-R*Math.tan(Math.PI/6)),D=pt(B.x,C.y+3*R),E=pt(330,420),L=dist(A,D),F=pt(E.x+L,E.y),G=pt(F.x+R,E.y),H=pt(F.x,E.y-Math.sqrt(L*R));return[
+['Draw a circle with centre O and diameter AB (radius r).',()=>{cir(o,R);seg(A,B);nm(o,'O');nm(A,'A');nm(B,'B')}],
+['Mason’s Square at B: draw the tangent, perpendicular to AB.',()=>seg(pt(B.x,o.y-140),pt(B.x,o.y+260))],
+['Mark 30° at O. The ray OC meets the tangent at C.',()=>{seg(o,C);nm(C,'C')}],
+['Compass set to r: step off three radii down the tangent from C, reaching D.',()=>{cir(C,R,1);cir(pt(C.x,C.y+R),R,1);cir(pt(C.x,C.y+2*R),R,1);addP(D);nm(D,'D')}],
+['Draw AD. Its length is very nearly half the circumference (π·r).',()=>seg(A,D)],
+['Copy AD onto a new line as EF, then add r beyond F as FG.',()=>{seg(E,G);nm(E,'E');nm(F,'F');nm(G,'G');addP(F)}],
+['Compass: draw the semicircle on diameter EG.',()=>cir(mid(E,G),dist(E,G)/2,1)],
+['Mason’s Square at F: raise a perpendicular to the circle at H. FH is the mean proportional of r and AD.',()=>{seg(F,H);nm(H,'H')}],
+['Build a square on FH. Its area is within about 0.002% of the circle’s. Not exact: no construction can be.',()=>sq(F,H)]]},
+hx:()=>{const R=120,o=pt(cv.width/2,230),v=k=>pt(o.x+R*Math.cos(k*Math.PI/3),o.y-R*Math.sin(k*Math.PI/3));return[
+['Draw a circle with centre O and mark a point A on it.',()=>{cir(o,R);nm(o,'O');addP(v(0));nm(v(0),'A')}],
+['Keep the compass at radius r. Place it on A and mark the circle on both sides.',()=>cir(v(0),R,1)],
+['Walk the compass around: each new mark becomes the next centre.',()=>{for(let k=1;k<6;k++){cir(v(k),R,1);nm(v(k),'BCDEF'[k-1])}}],
+['Join the six marks: a regular hexagon whose side equals r.',()=>{for(let k=0;k<6;k++)seg(v(k),v(k+1))}]]},
+pg:()=>{const R=130,o=pt(cv.width/2,230),A=pt(o.x,o.y-R),B=pt(o.x-R,o.y),M=mid(o,B),N=pt(M.x+dist(M,A),o.y),s=dist(A,N),v=k=>{const t=(90+72*k)*Math.PI/180;return pt(o.x+R*Math.cos(t),o.y-R*Math.sin(t))};return[
+['Draw a circle with centre O, a vertical radius OA, and the horizontal diameter through O.',()=>{cir(o,R);seg(B,pt(o.x+R,o.y));seg(o,A);nm(o,'O');nm(A,'A');nm(B,'P')}],
+['Bisect OP to find its midpoint M.',()=>{addP(M);nm(M,'M')}],
+['Compass on M, opened to A: swing an arc to cut the diameter at N.',()=>{cir(M,dist(M,A),1);addP(N);nm(N,'N')}],
+['The length AN is the side of the pentagon.',()=>seg(A,N)],
+['Keep that opening and step it around the circle from A to mark all five vertices.',()=>{for(let k=0;k<5;k++)cir(v(k),s,1);for(let k=1;k<5;k++)nm(v(k),'BCDE'[k-1])}],
+['Join the five vertices: a regular pentagon.',()=>{for(let k=0;k<5;k++)seg(v(k),v(k+1))}]]},
+vp:()=>{const R=130,m=cv.width/2,a=pt(m-R/2,230),b=pt(m+R/2,230),t=pt(m,230-R*Math.sqrt(3)/2),u=pt(m,230+R*Math.sqrt(3)/2);return[
+['Draw a circle centred on A.',()=>{cir(a,R);nm(a,'A')}],
+['With the same radius, draw a second circle centred on B, a point on the first.',()=>{cir(b,R);addP(b);nm(b,'B')}],
+['The lens is the vesica piscis. Rule a line through its two tips, C and D.',()=>{seg(t,u);nm(t,'C');nm(u,'D')}],
+['Join A, B and C: an equilateral triangle. The lens is √3 times taller than it is wide.',()=>{seg(a,b);seg(a,t);seg(b,t)}]]},
+pr:()=>{const P0=pt(300,150),Q=pt(460,150),S=pt(300,270);return[
+['Mason’s Square at the right angle: draw a triangle with legs of 3 and 4 units.',()=>{seg(P0,Q);seg(P0,S);seg(Q,S)}],
+['Build a square on the side of 3 units: area 9.',()=>sq(P0,S,'9')],
+['Build a square on the side of 4 units: area 16.',()=>sq(Q,P0,'16')],
+['Build a square on the hypotenuse (5 units): area 25 = 9 + 16. Euclid I.47.',()=>{sq(S,Q,'25');rd='3² + 4² = 9 + 16 = 25 = 5²'}]]}};
+let gs=[],gi=0;
+function gbuild(){O=[];P=[];LB.length=0;pend=null;rd='';V={k:1,x:0,y:0};for(let i=0;i<gi;i++)gs[i][1]();
+$('#steps').innerHTML=gs.map((s,i)=>i<gi?`<li class="${i==gi-1?'cur':''}">${s[0]}</li>`:'').join('');
+$('#nx').textContent=gi>=gs.length&&gs.length?'Done ✓':'Next ▶';report();draw()}
+$('#gd').onchange=e=>{size();gs=e.target.value?GD[e.target.value]():[];gi=0;gbuild();if(gs.length)$('#hint').textContent='Guided mode: press Next to reveal each step. Your tools stay active.'};
+$('#nx').onclick=()=>{if(gi<gs.length){gi++;gbuild()}};$('#pv').onclick=()=>{if(gi>0){gi--;gbuild()}};
+/* ---- Ciphers ---- */
+const cs=(ch,s)=>{const u=ch.toUpperCase(),r=String.fromCharCode(65+(((u.charCodeAt(0)-65+s)%26)+26)%26);return ch==u?r:r.toLowerCase()};
+function cip(){const m=$('#cs').value,d=+$('#cd').value,kk=[...$('#ck').value.toUpperCase()].filter(c=>/[A-Z]/.test(c)).map(c=>c.charCodeAt(0)-65);let ki=0;
+$('#co').textContent=[...$('#ci').value].map(ch=>{if(!/[a-z]/i.test(ch))return ch;const x=ch.toUpperCase().charCodeAt(0)-65;return cs(ch,m=='a'?25-2*x:m=='c'?d*(parseInt($('#ck').value)||0):kk.length?d*kk[ki++%kk.length]:0)}).join('')}
+['#ci','#ck','#cs','#cd'].forEach(s=>$(s).oninput=cip);
+$('#bf').onclick=()=>{const t=$('#ci').value;$('#bo').textContent=Array.from({length:25},(_,i)=>String(i+1).padStart(2)+': '+[...t].map(c=>/[a-z]/i.test(c)?cs(c,i+1):c).join('')).join('\n')};
+/* ---- Export ---- */
+$('#rv').onclick=()=>{V={k:1,x:0,y:0};draw()};
+const bytes=u=>Uint8Array.from(atob(u.split(',')[1]),c=>c.charCodeAt(0));
+async function save(name,blob){const T=window.__TAURI__;if(T&&T.dialog&&T.fs){const p=await T.dialog.save({defaultPath:name});if(p)await T.fs.writeFile(p,new Uint8Array(await blob.arrayBuffer()));return}const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click()}
+function shot(type){const th=document.documentElement.dataset.theme;document.documentElement.dataset.theme='light';EXP=1;hov=null;draw();const u=cv.toDataURL(type);EXP=0;if(th)document.documentElement.dataset.theme=th;else delete document.documentElement.dataset.theme;draw();return u}
+function pdfBlob(jpg,w,h){const en=new TextEncoder(),parts=[],off=[];let len=0;const add=b=>{if(typeof b=='string')b=en.encode(b);parts.push(b);len+=b.length},obj=(n,s)=>{off[n]=len;add(n+' 0 obj\n'+s+'\nendobj\n')};
+add('%PDF-1.4\n');obj(1,'<</Type/Catalog/Pages 2 0 R>>');obj(2,'<</Type/Pages/Kids[3 0 R]/Count 1>>');obj(3,`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${w} ${h}]/Resources<</XObject<</I 4 0 R>>>>/Contents 5 0 R>>`);
+off[4]=len;add(`4 0 obj\n<</Type/XObject/Subtype/Image/Width ${w}/Height ${h}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${jpg.length}>>\nstream\n`);add(jpg);add('\nendstream\nendobj\n');
+const c=`q ${w} 0 0 ${h} 0 0 cm /I Do Q`;obj(5,`<</Length ${c.length}>>\nstream\n${c}\nendstream`);const x=len;
+add('xref\n0 6\n0000000000 65535 f \n'+[1,2,3,4,5].map(n=>String(off[n]).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`);return new Blob(parts,{type:'application/pdf'})}
+function svgStr(){let a=1e9,b=1e9,c=-1e9,d=-1e9;const e=(x,y)=>{a=Math.min(a,x);b=Math.min(b,y);c=Math.max(c,x);d=Math.max(d,y)};P.forEach(p=>e(p.x,p.y));O.forEach(o=>{if(o.t=='C'){e(o.c.x-o.r,o.c.y-o.r);e(o.c.x+o.r,o.c.y+o.r)}});if(a>c)return null;const m=30,vb=[a-m,b-m,c-a+2*m,d-b+2*m];
+const body=O.map(o=>{const q=o.aux?` stroke-dasharray='5 4' opacity='.6'`:'';if(o.t=='G')return`<line x1='${o.a.x}' y1='${o.a.y}' x2='${o.b.x}' y2='${o.b.y}'${q}/>`;if(o.t=='L'){const dx=o.b.x-o.a.x,dy=o.b.y-o.a.y,k=1e4/Math.hypot(dx,dy);return`<line x1='${o.a.x-dx*k}' y1='${o.a.y-dy*k}' x2='${o.a.x+dx*k}' y2='${o.a.y+dy*k}'/>`}if(o.t=='C')return`<circle cx='${o.c.x}' cy='${o.c.y}' r='${o.r}'${q}/>`;return`<polygon points='${o.pts.map(p=>p.x+','+p.y).join(' ')}'/>`}).join('');
+const dots=P.map(p=>`<circle cx='${p.x}' cy='${p.y}' r='3' fill='#9a7418' stroke='none'/>`).join(''),tx=LB.filter(l=>P.some(q=>dist(q,l.p)<1e-6)).map(l=>`<text x='${l.p.x+8}' y='${l.p.y-8}' fill='#1c2a4a' stroke='none' font-family='Georgia' font-size='15'>${l.n}</text>`).join('');
+return`<svg xmlns='http://www.w3.org/2000/svg' viewBox='${vb.join(' ')}' width='${vb[2]}' height='${vb[3]}'><rect x='${vb[0]}' y='${vb[1]}' width='${vb[2]}' height='${vb[3]}' fill='#fffaf0'/><g fill='none' stroke='#1c2a4a' stroke-width='1.6'>${body}</g>${dots}${tx}</svg>`}
+$('#xp').onclick=()=>save('construction.png',new Blob([bytes(shot('image/png'))],{type:'image/png'}));
+$('#xf').onclick=()=>save('construction.pdf',pdfBlob(bytes(shot('image/jpeg')),cv.width,cv.height));
+$('#xs').onclick=()=>{const s=svgStr();if(s)save('construction.svg',new Blob([s],{type:'image/svg+xml'}))};
+gen();enc();report();cip();
+</script></body></html>
